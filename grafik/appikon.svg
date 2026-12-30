@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Tegel, Criteros egna verktyg: platta #A9523A, motiv #F5F1E6, accent #2E5A45.
+       Hyllan: två hyllplan med appar på. Den gröna är den man tar ned.
+       Ritas av grafik/rita-appikon.py. -->
+  <rect width="1024" height="1024" fill="#A9523A"/>
+  <g fill="#F5F1E6">
+    <rect x="102" y="145" width="240" height="240" rx="58"/>
+    <rect x="392" y="145" width="240" height="240" rx="58"/>
+    <rect x="682" y="145" width="240" height="240" rx="58"/>
+    <rect x="72" y="407" width="880" height="80" rx="40"/>
+    <rect x="102" y="537" width="240" height="240" rx="58"/>
+    <rect x="392" y="537" width="240" height="240" rx="58"/>
+    <rect x="72" y="799" width="880" height="80" rx="40"/>
+  </g>
+  <rect x="736" y="645" width="132" height="132" rx="36" fill="#2E5A45"/>
+</svg>
