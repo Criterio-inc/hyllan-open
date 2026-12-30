@@ -37,6 +37,7 @@ final class Skrivbord: NSObject, Monsterstyrning, NSWindowDelegate {
     private let ovanvy = Monstervy(medTangenter: true)
     /// Öppnar rutan där man väljer appar till en mapp.
     var laggTill: (() -> Void)?
+    private let frilaggning = Frilaggning()
     private var klocka: Timer?
     private var forraApp: NSRunningApplication?
     private var blevAktiv = false
@@ -49,6 +50,7 @@ final class Skrivbord: NSObject, Monsterstyrning, NSWindowDelegate {
         ovanpa.contentView = ovanvy
         ovanpa.hasShadow = false
         ovanpa.delegate = self
+        frilaggning.vidSlut = { [weak self] in self?.laggTillbaka() }
         let c = NotificationCenter.default
         c.addObserver(self, selector: #selector(skarmarnaAndrades), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         c.addObserver(self, selector: #selector(monsterAndrat), name: .EKEventStoreChanged, object: nil)
@@ -64,6 +66,7 @@ final class Skrivbord: NSObject, Monsterstyrning, NSWindowDelegate {
         klocka = nil
         guard Skrivbord.paslagen else {
             gomUtanFokus()
+            frilaggning.sluta(taTillbakaFonstren: true)
             fonster.values.forEach { $0.fonster.orderOut(nil) }
             fonster = [:]
             return
@@ -78,6 +81,7 @@ final class Skrivbord: NSObject, Monsterstyrning, NSWindowDelegate {
     @objc private func skarmarnaAndrades() {
         guard Skrivbord.paslagen else { return }
         gomUtanFokus()
+        frilaggning.sluta(taTillbakaFonstren: false)
         var kvar = Set(fonster.keys)
         for skarm in NSScreen.screens {
             guard let id = Skrivbord.id(skarm) else { continue }
@@ -170,4 +174,32 @@ final class Skrivbord: NSObject, Monsterstyrning, NSWindowDelegate {
 
     func monsterKlart() { gomUtanFokus() }
     func monsterLaggTill() { laggTill?() }
+
+    func monsterVisaSkrivbordet() {
+        guard Skrivbord.paslagen, !frilaggning.pagar else { return }
+        frilaggning.borja()
+        tona(till: 0) { [weak self] in
+            // Fönstren tas bort helt, så att klick och släpp går till Finder.
+            guard let self, self.frilaggning.pagar else { return }
+            self.fonster.values.forEach { $0.fonster.orderOut(nil) }
+        }
+    }
+
+    /// Byter mellan mönstret och det riktiga skrivbordet.
+    func vaxlaFrilagt() {
+        frilaggning.pagar ? frilaggning.sluta(taTillbakaFonstren: true) : monsterVisaSkrivbordet()
+    }
+
+    private func laggTillbaka() {
+        fonster.values.forEach { $0.fonster.orderFrontRegardless() }
+        tona(till: 1)
+        monsterAndrat()
+    }
+
+    private func tona(till alfa: CGFloat, klart: (() -> Void)? = nil) {
+        NSAnimationContext.runAnimationGroup({
+            $0.duration = 0.25
+            fonster.values.forEach { $0.fonster.animator().alphaValue = alfa }
+        }, completionHandler: klart)
+    }
 }

@@ -9,6 +9,8 @@ protocol Monsterstyrning: AnyObject {
     func monsterKlart()
     func monsterAndrat()
     func monsterLaggTill()
+    /// Klick på det gröna mellan cirklarna.
+    func monsterVisaSkrivbordet()
 }
 
 /// Hela mönstret på en skärm: bakgrunden, rubriken och cirklarna.
@@ -39,7 +41,7 @@ final class Monstervy: NSView {
         wantsLayer = true
         addSubview(bakgrund)
         addSubview(rubrik)
-        bakgrund.klick = { [weak self] in self?.tillbaka() }
+        bakgrund.klick = { [weak self] in self?.bakgrundsklick() }
         rubrik.klick = { [weak self] in self?.rubrikklick() }
     }
 
@@ -200,6 +202,11 @@ final class Monstervy: NSView {
         } else {
             Kalender.delad.fraga { [weak self] in self?.styrning?.monsterAndrat() }
         }
+    }
+
+    /// En öppen mapp stängs först. Annars visas skrivbordet, eller så läggs vyn undan om den ligger ovanpå fönstren.
+    private func bakgrundsklick() {
+        if lage == .hem, !medTangenter { styrning?.monsterVisaSkrivbordet() } else { tillbaka() }
     }
 
     private func tillbaka() {

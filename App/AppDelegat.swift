@@ -6,6 +6,7 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
     static let visaNotis = Notification.Name("se.critero.hyllan.visa")
     static let visaVidKantenNotis = Notification.Name("se.critero.hyllan.visa-kant")
     static let gomNotis = Notification.Name("se.critero.hyllan.gom")
+    static let skrivbordNotis = Notification.Name("se.critero.hyllan.skrivbord")
     static let laggTillNotis = Notification.Name("se.critero.hyllan.lagg-till")
 
     private var statusrad: NSStatusItem!
@@ -42,7 +43,7 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
             }
         }
         let vidKanten = arg.contains("--visa-kant")
-        let notis = arg.contains("--gom") ? Self.gomNotis : villLaggaTill ? Self.laggTillNotis : vidKanten ? Self.visaVidKantenNotis : Self.visaNotis
+        let notis = arg.contains("--gom") ? Self.gomNotis : arg.contains("--skrivbordet") ? Self.skrivbordNotis : villLaggaTill ? Self.laggTillNotis : vidKanten ? Self.visaVidKantenNotis : Self.visaNotis
         if lamnaOverTillAnnatExemplar(med: notis) { exit(0) }
 
         Favoriter.fyllForstaGangen()
@@ -58,6 +59,7 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
         let central = DistributedNotificationCenter.default()
         central.addObserver(self, selector: #selector(visaFranNotis), name: Self.visaNotis, object: nil)
         central.addObserver(self, selector: #selector(visaVidKantenFranNotis), name: Self.visaVidKantenNotis, object: nil)
+        central.addObserver(self, selector: #selector(skrivbordFranNotis), name: Self.skrivbordNotis, object: nil)
         central.addObserver(self, selector: #selector(gomFranNotis), name: Self.gomNotis, object: nil)
         central.addObserver(self, selector: #selector(laggTillApp), name: Self.laggTillNotis, object: nil)
         if villLaggaTill {
@@ -93,6 +95,8 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
     @objc private func visaFranNotis() {
         visa()
     }
+
+    @objc private func skrivbordFranNotis() { skrivbord.vaxlaFrilagt() }
 
     @objc private func gomFranNotis() {
         if skrivbord.syns { skrivbord.gom() }
@@ -251,7 +255,8 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
         larm.messageText = "Ska Hyllan ligga på skrivbordet?"
         larm.informativeText = """
             Då täcker den bakgrundsbilden och ikonerna där, men ändrar dem inte. \
-            Du kan när som helst ta bort den med Mönstret på skrivbordet i menyraden.
+            Du kan när som helst ta bort den med Mönstret på skrivbordet i menyraden. \
+            Klicka mellan cirklarna för att nå det som ligger på skrivbordet.
 
             Annars kommer Hyllan fram när du trycker \(Tangentval.sparat.visning).
             """

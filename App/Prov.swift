@@ -42,12 +42,16 @@ enum Prov {
         }
     }
 
-    /// Hyllan --prov ut.png --monster 1512x982 [--mapp namn] [--sok text] [--dock höjd] [--skala 1] [--tangenter …] [--exempel]
+    /// Hyllan --prov ut.png --monster 1512x982 [--mapp namn] [--sok text] [--dock höjd] [--skala 1] [--tangenter …] [--exempel] [--klick x,y]
     /// --exempel visar påhittade siffror och möten, för bilder som ska visas för andra.
     private static func renderaMonster(till fil: String, storlek: String, varde: (String) -> String?) {
         let matt = storlek.split(separator: "x").compactMap { Double($0) }
         guard matt.count == 2 else { print("Hyllan: skriv måtten som 1512x982"); exit(1) }
-        let vy = Monstervy(medTangenter: true)
+        // --klick x,y provar skrivbordsvyn, som inte tar emot tangenter.
+        let klick = (varde("--klick") ?? "").split(separator: ",").compactMap { Double($0) }
+        let vy = Monstervy(medTangenter: klick.count != 2)
+        let svar = Provstyrning()
+        vy.styrning = svar
         vy.kanter = (matt[0] < 2000 ? 38 : 30, Double(varde("--dock") ?? "") ?? 0)
         vy.frame = CGRect(x: 0, y: 0, width: matt[0], height: matt[1])
         var underlag = Underlag.las()
@@ -63,6 +67,12 @@ enum Prov {
         if let mapp = varde("--mapp") { vy.lage = .mapp(mapp) }
         if let sok = varde("--sok") { vy.skriv(sok) }
         tryck(varde("--tangenter"), i: vy)
+        if klick.count == 2, let traff = vy.hitTest(CGPoint(x: klick[0], y: klick[1])),
+           let e = NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                      windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0) {
+            traff.mouseUp(with: e)
+            print("Hyllan: klick på \(type(of: traff)) gav \(svar.senast)")
+        }
         print("Hyllan: läge \(vy.lage)")
         skriv(vy, till: fil, skala: Int(varde("--skala") ?? "") ?? 2)
     }
@@ -86,4 +96,13 @@ enum Prov {
             exit(1)
         }
     }
+}
+
+/// Tar emot det som vyn ber om i ett prov, utan att göra något.
+private final class Provstyrning: Monsterstyrning {
+    var senast = "inget"
+    func monsterKlart() { senast = "klart" }
+    func monsterAndrat() { senast = "ändrat" }
+    func monsterLaggTill() { senast = "lägg till" }
+    func monsterVisaSkrivbordet() { senast = "visa skrivbordet" }
 }
