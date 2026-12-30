@@ -79,20 +79,4 @@ final class MonsterTests: XCTestCase {
         XCTAssertEqual(Mote.rad([m], nu: tio.addingTimeInterval(60), zon: utc), "Styrgrupp, till 11.00")
         XCTAssertEqual(Mote.rad([], nu: nu, zon: utc), "Inga fler möten i dag")
     }
-
-    func testUndanskjutnaFonster() {
-        let skarmar = [CGRect(x: 0, y: 0, width: 3440, height: 1440), CGRect(x: -1512, y: 0, width: 1512, height: 982)]
-        // Uppmätta lägen före och efter att macOS visar skrivbordet.
-        let fore = [1: CGRect(x: 1226, y: 30, width: 767, height: 895), 2: CGRect(x: 2092, y: 42, width: 1322, height: 1299),
-                    3: CGRect(x: -727, y: 41, width: 719, height: 933), 4: CGRect(x: 326, y: 421, width: 560, height: 540)]
-        let undan = [1: CGRect(x: 1826, y: 1428, width: 767, height: 895), 2: CGRect(x: 3428, y: 42, width: 1322, height: 1299),
-                     3: CGRect(x: -12, y: 45, width: 719, height: 933), 4: CGRect(x: -867, y: 433, width: 560, height: 540)]
-        XCTAssertFalse(Undanskjutet.visas(fonster: Array(fore.values), skarmar: skarmar))
-        XCTAssertTrue(Undanskjutet.visas(fonster: Array(undan.values), skarmar: skarmar))
-        XCTAssertFalse(Undanskjutet.visas(fonster: [], skarmar: skarmar))
-        XCTAssertTrue(Undanskjutet.harKommitTillbaka(undan: undan, nu: fore))
-        XCTAssertFalse(Undanskjutet.harKommitTillbaka(undan: undan, nu: undan))
-        XCTAssertFalse(Undanskjutet.harKommitTillbaka(undan: undan, nu: [1: undan[1]!, 9: fore[2]!]))
-        XCTAssertFalse(Undanskjutet.harKommitTillbaka(undan: undan, nu: [:]))
-    }
 }

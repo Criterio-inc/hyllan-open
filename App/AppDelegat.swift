@@ -96,7 +96,7 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
         visa()
     }
 
-    @objc private func skrivbordFranNotis() { skrivbord.vaxlaFrilagt() }
+    @objc private func skrivbordFranNotis() { Fonstren.vaxla() }
 
     @objc private func gomFranNotis() {
         if skrivbord.syns { skrivbord.gom() }
@@ -256,7 +256,7 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
         larm.informativeText = """
             Då täcker den bakgrundsbilden och ikonerna där, men ändrar dem inte. \
             Du kan när som helst ta bort den med Mönstret på skrivbordet i menyraden. \
-            Klicka mellan cirklarna för att nå det som ligger på skrivbordet.
+            Klicka mellan cirklarna för att flytta undan alla fönster.
 
             Annars kommer Hyllan fram när du trycker \(Tangentval.sparat.visning).
             """

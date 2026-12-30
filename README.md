@@ -18,10 +18,9 @@ nästa möte och hur mycket som är kvar av Claude, Codex och batteriet.
 piltangenterna, byt mapp med Tabb och öppna med Retur. Högerklicka på en av de tio
 apparna för att byta, flytta eller ta bort den.
 
-Klicka på det gröna mellan cirklarna för att nå det som ligger på skrivbordet. Då åker
-fönstren åt sidan och mönstret tonar bort, som när man klickar på bakgrundsbilden i
-macOS. Klicka på bakgrundsbilden eller på Tillbaka till mönstret så kommer allt tillbaka.
-`Hyllan --skrivbordet` gör samma sak från Terminal.
+Klicka på det gröna mellan cirklarna så åker alla fönster åt sidan och hela mönstret
+syns, som när man klickar på bakgrundsbilden i macOS. Klicka igen så kommer de
+tillbaka. `Hyllan --skrivbordet` gör samma sak från Terminal.
 
 Vyn täcker bakgrundsbilden och ikonerna på skrivbordet men ändrar dem inte. Slå av
 den med menyvalet Mönstret på skrivbordet, så visar ⌃Mellanslag spalterna som förut.
@@ -32,7 +31,7 @@ CodexIsland måste vara igång. Utan den visas inga ringar för dem. Är siffran
 användningen senast föll till noll. Hyllan gör inga nätanrop.
 
 Koden: `Skrivbord.swift` (fönstren), `Monstervy.swift` (vyn), `Cirkelvy.swift`
-(cirklarna), `Kallor.swift` (innehållet), `Frilaggning.swift` (klicket på det gröna), och rutnätet i `Karna/Monster.swift`.
+(cirklarna), `Kallor.swift` (innehållet), `Fonstren.swift` (klicket på det gröna), och rutnätet i `Karna/Monster.swift`.
 `Hyllan --prov ut.png --monster 1512x982` ritar en provbild.
 
 ## Bygga

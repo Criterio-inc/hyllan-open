@@ -10,7 +10,7 @@ protocol Monsterstyrning: AnyObject {
     func monsterAndrat()
     func monsterLaggTill()
     /// Klick på det gröna mellan cirklarna.
-    func monsterVisaSkrivbordet()
+    func monsterFlyttaFonstren()
 }
 
 /// Hela mönstret på en skärm: bakgrunden, rubriken och cirklarna.
@@ -204,9 +204,9 @@ final class Monstervy: NSView {
         }
     }
 
-    /// En öppen mapp stängs först. Annars visas skrivbordet, eller så läggs vyn undan om den ligger ovanpå fönstren.
+    /// En öppen mapp stängs först. Annars åker fönstren undan eller tillbaka, eller så läggs vyn undan om den ligger ovanpå fönstren.
     private func bakgrundsklick() {
-        if lage == .hem, !medTangenter { styrning?.monsterVisaSkrivbordet() } else { tillbaka() }
+        if lage == .hem, !medTangenter { styrning?.monsterFlyttaFonstren() } else { tillbaka() }
     }
 
     private func tillbaka() {

@@ -104,5 +104,5 @@ private final class Provstyrning: Monsterstyrning {
     func monsterKlart() { senast = "klart" }
     func monsterAndrat() { senast = "ändrat" }
     func monsterLaggTill() { senast = "lägg till" }
-    func monsterVisaSkrivbordet() { senast = "visa skrivbordet" }
+    func monsterFlyttaFonstren() { senast = "flytta fönstren" }
 }
