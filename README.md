@@ -25,13 +25,16 @@ tillbaka. `Hyllan --skrivbordet` gör samma sak från Terminal.
 Vyn täcker bakgrundsbilden och ikonerna på skrivbordet men ändrar dem inte. Slå av
 den med menyvalet Mönstret på skrivbordet, så visar ⌃Mellanslag spalterna som förut.
 
-Siffrorna för Claude och Codex läses ur det som CodexIsland sparar på datorn, så
-CodexIsland måste vara igång. Utan den visas inga ringar för dem. Är siffran äldre än 45 minuter står det hur gammal den
-är. Codex nollställning står i Codex egna loggar, och Claudes räknas ut från när
-användningen senast föll till noll. Hyllan gör inga nätanrop.
+Siffrorna för Claude och Codex kommer från tjänsternas egna program, som Hyllan frågar
+en gång i kvarten: Claude Code (`claude -p /usage`) och Codex (`codex app-server`, som
+också följer med ChatGPT-appen). Programmen sköter inloggningen och hämtar siffran över
+nätet, och frågan kostar inget av abonnemanget. Hyllan själv gör inga nätanrop och ser
+inga lösenord eller nycklar. Saknas ett program visas ingen ring för den tjänsten. Är
+siffran äldre än 45 minuter står det hur gammal den är. `Hyllan --abonnemang` skriver
+ut siffrorna i Terminal.
 
 Koden: `Skrivbord.swift` (fönstren), `Monstervy.swift` (vyn), `Cirkelvy.swift`
-(cirklarna), `Kallor.swift` (innehållet), `Fonstren.swift` (klicket på det gröna), och rutnätet i `Karna/Monster.swift`.
+(cirklarna), `Kallor.swift` (innehållet), `Abonnemang.swift` (Claude och Codex), `Fonstren.swift` (klicket på det gröna), och rutnätet i `Karna/Monster.swift`.
 `Hyllan --prov ut.png --monster 1512x982` ritar en provbild.
 
 ## Bygga

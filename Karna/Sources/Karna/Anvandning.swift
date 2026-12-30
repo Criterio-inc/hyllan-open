@@ -1,45 +1,62 @@
 import Foundation
 
-/// En mätning av ett abonnemang: hur stor del som är använd och när den gjordes.
-public struct Matpunkt: Equatable, Sendable {
+/// En mätning av ett abonnemang: hur stor del som är använd, när den gjordes och när gränsen nollställs.
+public struct Matpunkt: Equatable, Codable, Sendable {
     public let anvant: Double
     public let tid: Date
-    public init(anvant: Double, tid: Date) { self.anvant = anvant; self.tid = tid }
+    public let nollstalls: Date?
+    public init(anvant: Double, tid: Date, nollstalls: Date?) {
+        self.anvant = anvant; self.tid = tid; self.nollstalls = nollstalls
+    }
 }
 
-/// Läser det som CodexIsland och Codex redan har sparat på datorn. Inga nätanrop och inga inloggningar.
+/// Tolkar svaren från Claude Code och Codex.
 public enum Anvandning {
-    /// CodexIslands historik är JSON: {"claude.weekly": [{"used": 0.1, "at": sekunder sedan 2001}], …}
-    public static func tolka(_ data: Data) -> [String: [Matpunkt]] {
-        struct Rad: Decodable { let used: Double; let at: Double }
-        guard let allt = try? JSONDecoder().decode([String: [Rad]].self, from: data) else { return [:] }
-        return allt.mapValues { rader in
-            rader.map { Matpunkt(anvant: $0.used, tid: Date(timeIntervalSinceReferenceDate: $0.at)) }
-                .sorted { $0.tid < $1.tid }
+    /// Raden för veckan i svaret på /usage:
+    /// "Current week (all models): 13% used · resets Jan 5, 2027 at 5am (Europe/Stockholm)"
+    public static func claude(iSvar text: String, nu: Date) -> Matpunkt? {
+        let monster = #/Current week \(all models\):\s*(\d+(?:\.\d+)?)% used(?:[^\n]*?resets ([^\n(]+?)\s*\(([^)\n]+)\))?/#
+        guard let traff = text.firstMatch(of: monster), let procent = Double(traff.1) else { return nil }
+        let nollstalls = traff.2.flatMap { tid in
+            traff.3.flatMap { TimeZone(identifier: String($0)) }.flatMap { klockslag(String(tid), zon: $0, nu: nu) }
         }
+        return Matpunkt(anvant: procent / 100, tid: nu, nollstalls: nollstalls)
     }
 
-    /// När användningen senast föll tillbaka till nära noll. Då började en ny period.
-    public static func senastNollstalld(_ punkter: [Matpunkt]) -> Date? {
-        for (fore, efter) in zip(punkter, punkter.dropFirst()).reversed()
-        where fore.anvant - efter.anvant >= 0.02 && efter.anvant <= 0.05 {
-            return efter.tid
+    /// "Jan 5, 2027 at 5am", "Jan 5 at 5:30am" eller bara "5am". Saknas året eller dagen gäller nästa gång.
+    static func klockslag(_ text: String, zon: TimeZone, nu: Date) -> Date? {
+        var kalender = Calendar(identifier: .gregorian)
+        kalender.timeZone = zon
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = kalender
+        f.timeZone = zon
+        f.defaultDate = kalender.startOfDay(for: nu)
+        let former: [(String, Calendar.Component?)] = [
+            ("MMM d, yyyy 'at' h:mma", nil), ("MMM d, yyyy 'at' ha", nil),
+            ("MMM d 'at' h:mma", .year), ("MMM d 'at' ha", .year), ("h:mma", .day), ("ha", .day),
+        ]
+        for (form, steg) in former {
+            f.dateFormat = form
+            guard let d = f.date(from: text) else { continue }
+            return d < nu ? steg.flatMap { kalender.date(byAdding: $0, value: 1, to: d) } ?? d : d
         }
         return nil
     }
 
-    /// Nästa nollställning. Har den passerat utan att vi sett en ny period vet vi inte, och då blir svaret nil.
-    public static func nasta(efter senaste: Date?, period: TimeInterval, nu: Date) -> Date? {
-        guard let nasta = senaste?.addingTimeInterval(period), nasta > nu else { return nil }
-        return nasta
-    }
-
-    /// Sista "resets_at" för huvudgränsen i en av Codex loggar.
-    public static func codexNollstallning(iLogg text: String) -> Date? {
-        guard let gransen = text.range(of: "\"rate_limits\":{", options: .backwards),
-              let falt = text.range(of: "\"resets_at\":", range: gransen.upperBound..<text.endIndex) else { return nil }
-        let siffror = text[falt.upperBound...].prefix { $0.isNumber }
-        return Double(siffror).map { Date(timeIntervalSince1970: $0) }
+    /// Svaret på account/rateLimits/read från Codex, en rad JSON per meddelande. Den längsta gränsen gäller.
+    public static func codex(iSvar text: String, nu: Date) -> Matpunkt? {
+        struct Grans: Decodable { let usedPercent: Double; let windowDurationMins: Double?; let resetsAt: Double? }
+        struct Granser: Decodable { let primary: Grans?; let secondary: Grans? }
+        struct Resultat: Decodable { let rateLimits: Granser }
+        struct Svar: Decodable { let id: Int; let result: Resultat }
+        for rad in text.split(separator: "\n") {
+            guard let svar = try? JSONDecoder().decode(Svar.self, from: Data(rad.utf8)), svar.id == 2 else { continue }
+            let granser = [svar.result.rateLimits.primary, svar.result.rateLimits.secondary].compactMap { $0 }
+            guard let g = granser.max(by: { $0.windowDurationMins ?? 0 < $1.windowDurationMins ?? 0 }) else { return nil }
+            return Matpunkt(anvant: g.usedPercent / 100, tid: nu, nollstalls: g.resetsAt.map { Date(timeIntervalSince1970: $0) })
+        }
+        return nil
     }
 }
 

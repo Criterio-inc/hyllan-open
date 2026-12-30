@@ -1,4 +1,5 @@
 import AppKit
+import Karna
 import ServiceManagement
 
 final class AppDelegat: NSObject, NSApplicationDelegate {
@@ -27,6 +28,20 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
             Prov.rendera(till: arg[i + 1], argument: arg)
             exit(0)
         }
+        // Hyllan --abonnemang frågar Claude och Codex och skriver ut svaren.
+        if arg.contains("--abonnemang") {
+            for tjanst in Tjanst.allCases {
+                let start = Date()
+                let svar = Abonnemang.fraga(tjanst)
+                let tog = String(format: "%.1f s", Date().timeIntervalSince(start))
+                let text = svar.map { p in
+                    "\(Int((p.anvant * 100).rounded())) % använt, nollställs om "
+                        + (p.nollstalls.map { Tidtext.langd($0.timeIntervalSinceNow) } ?? "okänt")
+                } ?? (tjanst.program == nil ? "programmet finns inte" : "inget svar")
+                print("\(tjanst.rawValue): \(text) (\(tog), \(tjanst.program ?? "-"))")
+            }
+            exit(0)
+        }
         // Hyllan --lagg-till <app> [fler appar] [--grupp <mapp>] lägger till direkt och avslutar.
         // Utan sökväg öppnas rutan där man väljer.
         var villLaggaTill = false
@@ -51,6 +66,7 @@ final class AppDelegat: NSObject, NSApplicationDelegate {
         byggMenyrad()
         skrivbord.laggTill = { [weak self] in self?.laggTillApp() }
         hylla.flik.uppdatera()
+        Abonnemang.hamtar = true
         skrivbord.uppdatera()
         print("Hyllan: skrivbordsvyn är \(Skrivbord.paslagen ? "på" : "av")")
         print("Hyllan: fliken vid skärmkanten: \(Kantflik.lage.rawValue)")

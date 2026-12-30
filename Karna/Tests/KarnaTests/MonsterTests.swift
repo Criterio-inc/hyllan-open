@@ -45,25 +45,46 @@ final class MonsterTests: XCTestCase {
         XCTAssertNil(Traffar.flytta(0, .ner, antal: 0, kolumner: 6))
     }
 
-    func testAnvandning() {
-        let json = Data(#"{"claude.weekly":[{"used":0.29,"at":100},{"used":0,"at":400},{"used":0.1,"at":700}],"x":[]}"#.utf8)
-        let h = Anvandning.tolka(json)
-        XCTAssertEqual(h["claude.weekly"]?.last?.anvant, 0.1)
-        let noll = Anvandning.senastNollstalld(h["claude.weekly"]!)
-        XCTAssertEqual(noll, Date(timeIntervalSinceReferenceDate: 400))
-        let nu = Date(timeIntervalSinceReferenceDate: 1000)
-        XCTAssertEqual(Anvandning.nasta(efter: noll, period: 700, nu: nu), Date(timeIntervalSinceReferenceDate: 1100))
-        XCTAssertNil(Anvandning.nasta(efter: noll, period: 500, nu: nu))
-        XCTAssertNil(Anvandning.nasta(efter: nil, period: 500, nu: nu))
-        XCTAssertTrue(Anvandning.tolka(Data("skräp".utf8)).isEmpty)
-        XCTAssertNil(Anvandning.senastNollstalld([]))
+    private func tid(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)! }
+
+    func testClaudeSvar() {
+        let nu = tid("2026-12-30T14:00:00Z")
+        let svar = """
+        You are currently using your subscription to power your Claude Code usage
+
+        Current session: 4% used · resets 6:59pm (Europe/Stockholm)
+        Current week (all models): 13% used · resets Jan 5, 2027 at 5am (Europe/Stockholm)
+        Current week (Fable): 0% used · resets Jan 5, 2027 at 5am (Europe/Stockholm)
+        """
+        XCTAssertEqual(Anvandning.claude(iSvar: svar, nu: nu),
+                       Matpunkt(anvant: 0.13, tid: nu, nollstalls: tid("2027-01-05T04:00:00Z")))
+        // Utan nollställning, och med en form vi inte känner igen, gäller siffran ändå.
+        XCTAssertEqual(Anvandning.claude(iSvar: "Current week (all models): 0% used", nu: nu),
+                       Matpunkt(anvant: 0, tid: nu, nollstalls: nil))
+        XCTAssertEqual(Anvandning.claude(iSvar: "Current week (all models): 7% used · resets soon (Europe/Stockholm)", nu: nu),
+                       Matpunkt(anvant: 0.07, tid: nu, nollstalls: nil))
+        XCTAssertNil(Anvandning.claude(iSvar: "Not logged in · Please run /login", nu: nu))
+        XCTAssertNil(Anvandning.claude(iSvar: "", nu: nu))
     }
 
-    func testCodexLogg() {
-        let rad = #"{"rate_limits":{"limit_id":"codex","primary":{"used_percent":61.0,"resets_at":111},"secondary":null}}"#
-        let sista = rad.replacingOccurrences(of: "111", with: "1799739265")
-        XCTAssertEqual(Anvandning.codexNollstallning(iLogg: rad + "\n" + sista), Date(timeIntervalSince1970: 1_799_739_265))
-        XCTAssertNil(Anvandning.codexNollstallning(iLogg: "{}"))
+    func testKlockslag() {
+        let nu = tid("2026-12-30T14:00:00Z"), zon = TimeZone(identifier: "Europe/Stockholm")!
+        XCTAssertEqual(Anvandning.klockslag("Jan 5 at 5:30am", zon: zon, nu: nu), tid("2027-01-05T04:30:00Z"))
+        XCTAssertEqual(Anvandning.klockslag("Dec 31 at 12pm", zon: zon, nu: nu), tid("2026-12-31T11:00:00Z"))
+        XCTAssertEqual(Anvandning.klockslag("6:59pm", zon: zon, nu: nu), tid("2026-12-30T17:59:00Z"))
+        XCTAssertEqual(Anvandning.klockslag("5am", zon: zon, nu: nu), tid("2026-12-31T04:00:00Z"))
+    }
+
+    func testCodexSvar() {
+        let nu = tid("2026-12-30T14:00:00Z")
+        let start = #"{"id":1,"result":{"userAgent":"hyllan"}}"# + "\n" + #"{"method":"skills/changed","params":{}}"# + "\n"
+        let manad = #"{"usedPercent":80,"windowDurationMins":43200,"resetsAt":1799739266}"#
+        let kort = #"{"usedPercent":3,"windowDurationMins":300,"resetsAt":1798650000}"#
+        let ratt = Matpunkt(anvant: 0.8, tid: nu, nollstalls: Date(timeIntervalSince1970: 1_799_739_266))
+        XCTAssertEqual(Anvandning.codex(iSvar: start + #"{"id":2,"result":{"rateLimits":{"primary":\#(manad),"secondary":null}}}"#, nu: nu), ratt)
+        XCTAssertEqual(Anvandning.codex(iSvar: #"{"id":2,"result":{"rateLimits":{"primary":\#(kort),"secondary":\#(manad)}}}"#, nu: nu), ratt)
+        XCTAssertNil(Anvandning.codex(iSvar: #"{"id":2,"error":{"code":-32600,"message":"not logged in"}}"#, nu: nu))
+        XCTAssertNil(Anvandning.codex(iSvar: start, nu: nu))
     }
 
     func testTexter() {

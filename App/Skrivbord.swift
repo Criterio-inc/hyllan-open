@@ -53,6 +53,7 @@ final class Skrivbord: NSObject, Monsterstyrning, NSWindowDelegate {
         c.addObserver(self, selector: #selector(skarmarnaAndrades), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         c.addObserver(self, selector: #selector(monsterAndrat), name: .EKEventStoreChanged, object: nil)
         c.addObserver(self, selector: #selector(monsterAndrat), name: .NSCalendarDayChanged, object: nil)
+        c.addObserver(self, selector: #selector(monsterAndrat), name: Abonnemang.nySiffra, object: nil)
         let w = NSWorkspace.shared.notificationCenter
         w.addObserver(self, selector: #selector(monsterAndrat), name: NSWorkspace.didWakeNotification, object: nil)
         w.addObserver(self, selector: #selector(gomUtanFokus), name: NSWorkspace.screensDidSleepNotification, object: nil)
