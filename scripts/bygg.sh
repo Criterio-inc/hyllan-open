@@ -21,6 +21,13 @@ if find "$APP" -print | LC_ALL=C grep -q '[^ -~]'; then
   exit 1
 fi
 
+# Felsökningsinformationen innehåller sökvägar från datorn som bygger. De ska inte följa med ut.
+strip -S -x "$APP/Contents/MacOS/Hyllan"
+if LC_ALL=C grep -rqaF "$HOME" "$APP"; then
+  echo "Fel: hemmappens sökväg finns kvar i appen" >&2
+  exit 1
+fi
+
 # Kalendern kräver ett eget tillstånd i signaturen, annars nekar macOS utan att fråga.
 codesign --force --options runtime --timestamp --entitlements Config/Hyllan.entitlements -s "$IDENTITET" "$APP"
 codesign --verify --strict --verbose=1 "$APP"

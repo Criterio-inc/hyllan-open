@@ -21,8 +21,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.critero.hyllan
         PRODUCT_NAME: Hyllan
-        MARKETING_VERSION: 0.7.0
-        CURRENT_PROJECT_VERSION: 7
+        MARKETING_VERSION: 0.7.1
+        CURRENT_PROJECT_VERSION: 8
         SWIFT_VERSION: "5.0"
         # Universell, så att skivavbilden också går att köra på en Mac med Intel.
         ARCHS: "arm64 x86_64"
